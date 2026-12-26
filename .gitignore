@@ -1,5 +1,8 @@
 .venv/
 __pycache__/
+.pytest_cache/
 *.pyc
 pot-provider/
+bgutil-ytdlp-pot-provider-*/
 pot.tar.gz
+cookies*.txt

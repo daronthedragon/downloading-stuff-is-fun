@@ -1,0 +1,2 @@
+# cmd trips over batch files with unix line endings
+*.bat text eol=crlf

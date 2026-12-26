@@ -26,11 +26,12 @@
   [data-theme="light"] {
     --bg: #f3f3f5; --panel: #fff; --panel-2: #ececf0; --line: #dcdce2;
     --fg: #16161a; --dim: #6c6c78; --accent: #16161a; --accent-fg: #fff;
+    --err: #c02d2d;
   }
   * { box-sizing: border-box; }
-  html, body { height: 100%; }
+  html { height: 100%; }
   body {
-    margin: 0;
+    margin: 0; min-height: 100%;
     background: var(--bg);
     color: var(--fg);
     font: 15px/1.45 ui-sans-serif, system-ui, "Segoe UI", Inter, Roboto, sans-serif;
@@ -47,12 +48,14 @@
 
   .box { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
 
-  .input-row { display: flex; gap: 8px; padding: 8px; align-items: center; }
-  input[type=url] {
-    flex: 1; min-width: 0; background: none; border: 0; outline: 0;
-    color: var(--fg); font: inherit; padding: 12px 10px;
+  .input-row { display: flex; gap: 8px; padding: 8px; align-items: flex-start; }
+  #form:focus-within { border-color: var(--dim); }
+  #url {
+    flex: 1; min-width: 0; background: none; border: 0; outline: 0; resize: none; display: block;
+    color: var(--fg); font: inherit; padding: 11px 10px; white-space: pre; overflow: auto; scrollbar-width: none;
   }
-  input[type=url]::placeholder { color: var(--dim); }
+  #url::-webkit-scrollbar { display: none; }
+  #url::placeholder { color: var(--dim); }
   button {
     font: inherit; border: 0; border-radius: 12px; cursor: pointer;
     background: var(--panel-2); color: var(--fg); padding: 11px 15px;
@@ -62,6 +65,9 @@
   button:disabled { opacity: .45; cursor: default; }
   button.primary { background: var(--accent); color: var(--accent-fg); font-weight: 600; }
   .icon { padding: 11px 12px; }
+  button:focus-visible, summary:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+  .tiny { color: var(--dim); font-size: 12.5px; padding: 8px 4px 0; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
   .tabs { display: flex; gap: 6px; margin: 14px 0 0; }
   .tabs button {
@@ -87,16 +93,35 @@
   .checks label { flex-direction: row; align-items: center; gap: 7px; cursor: pointer; }
   input[type=checkbox] { accent-color: var(--fg); width: 15px; height: 15px; }
 
-  .card { margin-top: 14px; padding: 14px; display: flex; gap: 14px; align-items: center; }
-  .card img { width: 92px; height: 62px; object-fit: cover; border-radius: 10px; background: var(--panel-2); flex: none; }
-  .card .meta { min-width: 0; flex: 1; }
-  .card .t { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .card .d { color: var(--dim); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .queue { margin-top: 14px; }
+  .total { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 6px 4px; font-size: 13px; color: var(--dim); }
+  .total span { margin-right: auto; }
+  .small { padding: 7px 11px; font-size: 13px; border-radius: 10px; }
+  .hint { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin: 0 0 8px; }
+  .rows { list-style: none; margin: 0; padding: 0 14px; }
+  .row { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; }
+  .row + .row { border-top: 1px solid var(--line); }
+  .cover { width: 46px; height: 46px; border-radius: 9px; background: var(--panel-2); flex: none; overflow: hidden; }
+  .cover img { width: 100%; height: 100%; object-fit: cover; display: block; visibility: hidden; }
+  .cover img.in { visibility: visible; }
+  .row .meta { min-width: 0; flex: 1; }
+  .row .t { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .d, .row .n { color: var(--dim); font-size: 13px; overflow-wrap: anywhere; }
+  .row[data-s=failed] .d { color: var(--err); white-space: pre-wrap; }
+  .row .btns { display: flex; gap: 6px; flex: none; }
+  .more { font-size: 13px; color: var(--dim); margin-top: 4px; }
+  .more summary { cursor: pointer; }
+  .more ul { margin: 6px 0 0; padding-left: 18px; max-height: 180px; overflow: auto; overflow-wrap: anywhere; }
 
   .bar { height: 6px; background: var(--panel-2); border-radius: 99px; overflow: hidden; margin-top: 10px; }
   .bar i { display: block; height: 100%; width: 0; background: var(--fg); transition: width .25s ease; }
   .bar.indeterminate i { width: 35%; animation: slide 1.1s ease-in-out infinite; }
   @keyframes slide { 0% { margin-left: -35%; } 100% { margin-left: 100%; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bar i, button { transition: none; }
+    .bar.indeterminate i { width: 100%; opacity: .35; animation: none; }
+  }
 
   .msg { margin-top: 14px; padding: 13px 15px; border-radius: 14px; font-size: 14px; white-space: pre-wrap; }
   .msg.err { background: color-mix(in srgb, var(--err) 12%, var(--panel)); border: 1px solid color-mix(in srgb, var(--err) 35%, var(--line)); color: var(--err); }
@@ -137,8 +162,9 @@
 
   <form class="box" id="form" autocomplete="off">
     <div class="input-row">
-      <input type="url" id="url" placeholder="paste a youtube / soundcloud / anything link" spellcheck="false" required>
-      <button type="button" class="icon" id="paste" title="paste from clipboard">📋</button>
+      <textarea id="url" rows="1" wrap="off" aria-label="links, one per line" enterkeyhint="go" autocapitalize="off"
+        placeholder="paste a link, or a bunch of them" spellcheck="false"></textarea>
+      <button type="button" class="icon" id="paste" title="paste from clipboard" aria-label="paste from clipboard">📋</button>
       <button type="submit" class="primary" id="go">download</button>
     </div>
   </form>
@@ -148,6 +174,8 @@
     <button type="button" data-mode="audio" aria-pressed="false">audio</button>
     <button type="button" data-mode="mute" aria-pressed="false">mute</button>
   </div>
+
+  <div class="tiny hidden" id="schint"></div>
 
   <details class="settings">
     <summary>settings</summary>
@@ -199,22 +227,27 @@
     </div>
   </details>
 
-  <div class="box card hidden" id="card">
-    <img id="thumb" alt="">
-    <div class="meta">
-      <div class="t" id="ctitle"></div>
-      <div class="d" id="cdesc"></div>
-      <div class="bar hidden" id="bar"><i></i></div>
-    </div>
-    <button type="button" class="icon hidden" id="cancel" title="cancel">✕</button>
-  </div>
-
   <div class="msg hidden" id="msg"></div>
+  <div class="sr" id="live" role="status"></div>
+
+  <section class="queue hidden" id="queue" aria-label="downloads">
+    <div class="total" id="total">
+      <span id="count"></span>
+      <button type="button" class="small hidden" id="retryAll">retry failed</button>
+      <button type="button" class="small hidden" id="clear">clear finished</button>
+      <button type="button" class="small hidden" id="stopAll">cancel the rest</button>
+    </div>
+    <div class="msg ok hint hidden" id="hint">
+      <span>your browser may ask if this site can download several files. say allow, or only the first one gets saved.</span>
+      <button type="button" class="small" id="hintOk">ok</button>
+    </div>
+    <ul class="box rows" id="rows"></ul>
+  </section>
 
   <div class="box cta hidden" id="cta">
     <div class="cta-t">youtube doesn't allow this from a server</div>
     <div class="cta-d">
-      google requires a signed-in account for downloads coming from datacenters, so this site
+      <span id="cta-n"></span>google requires a signed-in account for downloads coming from datacenters, so this site
       can't fetch youtube links. the whole thing is open source — run it on your own machine and
       youtube works normally, using your own connection.
     </div>
@@ -229,18 +262,24 @@
     <summary>how to use this</summary>
     <div class="box guide-body">
       <ol>
-        <li><b>paste a link</b> — any page with a video or track on it.</li>
+        <li><b>paste a link</b>, or a whole list of them. any page with a video or track on it works.
+          shift+enter starts a new line.</li>
         <li><b>pick a mode</b> — <b>auto</b> gives video + audio, <b>audio</b> gives a tagged mp3
-          with cover art, <b>mute</b> gives video with no sound.</li>
-        <li><b>hit download</b> — you'll see live progress, then the file saves to your device.</li>
+          with cover art, <b>mute</b> gives video with no sound. soundcloud is always audio.</li>
+        <li><b>hit download</b> — links wait in line and each file saves by itself when it's ready.
+          you can add more while others run.</li>
       </ol>
       <p>open <b>settings</b> for quality, file format, subtitles, and whole playlists or albums
-        (those arrive as a zip). your choices are remembered on this device.</p>
-      <p class="note"><b>works here:</b> soundcloud, vimeo, reddit, x, twitch, bandcamp, direct
+        (those arrive as a zip). soundcloud sets and profiles always come as a zip. your choices are
+        remembered on this device.</p>
+      <p>if you refresh the page, the list picks up where it was. closing the tab forgets it.</p>
+      <p class="note" data-hosted><b>works here:</b> soundcloud, vimeo, reddit, x, twitch, bandcamp, direct
         links, and ~1800 more. <b>youtube doesn't:</b> it blocks downloads coming from servers, so
         run it yourself from <a href="https://github.com/daronthedragon/downloading-stuff-is-fun" target="_blank" rel="noreferrer">github</a> — on your
         own machine youtube works normally.</p>
-      <p class="note"><b>everything is virus scanned.</b> every file is checked with clamav before it reaches you — anything infected is deleted and never served.</p>
+      <p class="note" data-local><b>works here:</b> youtube, soundcloud, vimeo, reddit, x, twitch, bandcamp,
+        direct links, and ~1800 more.</p>
+      <p class="note hidden" id="scan"><b id="scan-b"></b><span id="scan-t"></span></p>
       <p class="note"><b>what this can get:</b> anything published as a normal file — free
         soundcloud tracks, bandcamp, podcasts, direct mp3 links, and video from most sites.
         if you can play it without paying, it'll almost certainly download.</p>
@@ -249,7 +288,7 @@
         encrypted stream rather than a file. there's nothing sitting there to fetch, so those
         will never work here — that's how they're built, not a bug on our side.</p>
       <p><b>a track fails but others work?</b> it's almost always that: paid, private, or
-        removed. try a different link and you'll see everything else is fine.</p>
+        removed. the rest of your list carries on without it, and <b>retry</b> gives it another go.</p>
     </div>
   </details>
 
@@ -264,52 +303,188 @@
 
 <script>
 const $ = id => document.getElementById(id);
-const state = { mode: 'auto', job: null, timer: null, busy: false };
+const el = (tag, cls, text) => {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+};
+// storage can be blocked or full; the page should still work without it
+const load = (store, key, fallback) => {
+  try { return JSON.parse(window[store].getItem(key)) || fallback; } catch { return fallback; }
+};
+const keep = (store, key, val) => { try { window[store].setItem(key, JSON.stringify(val)); } catch {} };
 
-// mode tabs
-document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
-  state.mode = b.dataset.mode;
-  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-pressed', x === b));
-});
+// ---------- settings ----------
+let mode = 'auto';
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
+}
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { setMode(b.dataset.mode); save(); boxChanged(); });
 
-// theme + settings persistence
-const saved = JSON.parse(localStorage.getItem('ineedit') || '{}');
-['quality','audioFormat','videoFormat','cookiesFrom'].forEach(k => { if (saved[k]) $(k).value = saved[k]; });
-['playlist','subtitles','theme'].forEach(k => { if (saved[k]) $(k).checked = saved[k]; });
+const saved = load('localStorage', 'ineedit', {});
+const PICKS = ['quality','audioFormat','videoFormat','cookiesFrom'], CHECKS = ['playlist','subtitles','theme'];
+PICKS.forEach(k => { if (saved[k]) $(k).value = saved[k]; });
+CHECKS.forEach(k => { if (saved[k]) $(k).checked = saved[k]; });
+if (['auto','audio','mute'].includes(saved.mode)) setMode(saved.mode);
 const applyTheme = () => document.documentElement.dataset.theme = $('theme').checked ? 'light' : 'dark';
 const save = () => {
-  const o = {};
-  ['quality','audioFormat','videoFormat','cookiesFrom'].forEach(k => o[k] = $(k).value);
-  ['playlist','subtitles','theme'].forEach(k => o[k] = $(k).checked);
-  localStorage.setItem('ineedit', JSON.stringify(o));
+  const o = { mode };
+  PICKS.forEach(k => o[k] = $(k).value);
+  CHECKS.forEach(k => o[k] = $(k).checked);
+  keep('localStorage', 'ineedit', o);
 };
-document.querySelectorAll('select, input[type=checkbox]').forEach(el => el.onchange = () => { save(); applyTheme(); });
+document.querySelectorAll('select, input[type=checkbox]').forEach(n => n.onchange = () => { save(); applyTheme(); boxChanged(); });
 applyTheme();
 
+function settings(url) {
+  return {
+    // soundcloud has no video, so auto and mute would only confuse things there
+    mode: isSoundCloud(url) ? 'audio' : mode,
+    quality: $('quality').value,
+    audioFormat: $('audioFormat').value,
+    videoFormat: $('videoFormat').value,
+    playlist: $('playlist').checked,
+    subtitles: $('subtitles').checked,
+    cookiesFrom: $('cookiesFrom').value,
+  };
+}
+
+// ---------- links ----------
+const hostOf = u => { try { return new URL(u).hostname.toLowerCase(); } catch { return ''; } };
+const isSoundCloud = u => /(^|\.)soundcloud\.com$/.test(hostOf(u));
+// youtube refuses datacenter IPs, so point people at the local app instead of
+// making them wait for a failure we can already predict
+const isYouTube = u => /(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/.test(hostOf(u));
+// only relevant on the public site, a local copy has no such limits
+const isHosted = !/^(localhost|127\.|0\.0\.0\.0|\[?::1)/.test(location.hostname || '');
+
+// same link with different tracking junk counts as the same link
+function linkKey(u) {
+  try {
+    const x = new URL(u);
+    x.protocol = 'https:';
+    x.hostname = x.hostname.replace(/^(www|m)\./, '');
+    const sc = isSoundCloud(u);
+    if (sc) x.hash = '';
+    [...x.searchParams.keys()].forEach(k => {
+      if (/^utm_/.test(k) || (sc && /^(si|in|ref)$/.test(k)) || (k === 'si' && isYouTube(u))) x.searchParams.delete(k);
+    });
+    x.pathname = x.pathname.replace(/\/+$/, '') || '/';
+    return x.href;
+  } catch { return u; }
+}
+
+// punctuation around a link isn't part of it, but keep brackets that are balanced
+function trimLink(u) {
+  for (;;) {
+    const c = u.slice(-1), open = { ')': '(', ']': '[', '}': '{' }[c];
+    if (/[.,;:!?'"*’”»]/.test(c) || (open && u.split(c).length > u.split(open).length)) u = u.slice(0, -1);
+    else return u;
+  }
+}
+
+function findLinks(text) {
+  const out = new Map();
+  const add = u => {
+    u = trimLink(u);
+    if (hostOf(u) && !out.has(linkKey(u))) out.set(linkKey(u), u);
+  };
+  // links glued together or split by commas still count as separate ones
+  const words = text.replace(/([\w,;|)\]])(https?:\/\/)/gi, '$1 $2').split(/[\s<>"“”]+/).filter(Boolean);
+  for (const w of words) {
+    const m = w.match(/https?:\/\/.+/i);
+    if (m) add(m[0]);
+    // "soundcloud.com/x/y" without the https, or a bare domain when it's all there is
+    else if (/^([\w-]+\.)+[a-z]{2,}(:\d+)?\/\S/i.test(w) || (words.length === 1 && /^([\w-]+\.)+[a-z]{2,}\/?$/i.test(w))) add('https://' + w);
+  }
+  return [...out.values()];
+}
+
+// ---------- the link box ----------
+const box = $('url');
+function boxChanged() {
+  box.rows = Math.min(6, box.value.split('\n').length);
+  const links = findLinks(box.value);
+  $('go').textContent = links.length > 1 ? 'download ' + links.length : 'download';
+  const sc = mode !== 'audio' && links.some(isSoundCloud), f = $('audioFormat').value;
+  $('schint').classList.toggle('hidden', !sc);
+  if (sc) $('schint').textContent = 'soundcloud links are saved as audio (' + (f === 'best' ? 'original format' : f) + ')';
+}
+box.oninput = boxChanged;
+box.onkeydown = e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('form').requestSubmit(); }
+};
 $('paste').onclick = async () => {
-  try { $('url').value = (await navigator.clipboard.readText()).trim(); $('url').focus(); }
-  catch { $('url').focus(); }
+  try {
+    const t = (await navigator.clipboard.readText()).trim();
+    if (t) box.value = box.value.trim() ? box.value.trimEnd() + '\n' + t : t;
+    boxChanged();
+  } catch {}
+  box.focus();
 };
 
 function show(kind, text) {
-  const m = $('msg');
-  m.className = 'msg ' + kind;
-  m.textContent = text;
+  $('msg').className = 'msg ' + kind;
+  $('msg').textContent = text;
+  say(text);   // a box that was hidden until now isn't reliably read out
 }
-function hideMsg() { $('msg').className = 'msg hidden'; }
+const hideMsg = () => { $('msg').className = 'msg hidden'; $('msg').textContent = ''; };
+const say = text => { $('live').textContent = text; };
+const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
 
-// youtube refuses datacenter IPs, so point people at the local app instead of
-// making them wait for a failure we can already predict
-const isYouTube = u => {
-  try {
-    const h = new URL(/^https?:\/\//i.test(u) ? u : 'https://' + u).hostname.toLowerCase();
-    return /(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com|music\.youtube\.com)$/.test(h);
-  } catch { return false; }
+let heldBack = [];   // youtube links the public site won't try unless asked
+function showCta() {
+  $('cta-n').textContent = heldBack.length ? plural(heldBack.length, 'youtube link') + ' still in the box above. ' : '';
+  $('anyway').classList.toggle('hidden', !heldBack.length);
+  $('cta').classList.remove('hidden');
+}
+$('anyway').onclick = () => {
+  const go = heldBack, keys = new Set(go.map(linkKey));
+  heldBack = [];
+  $('cta').classList.add('hidden');
+  box.value = findLinks(box.value).filter(u => !keys.has(linkKey(u))).join('\n');
+  boxChanged();
+  addLinks(go);
+  box.focus();
 };
-// only relevant on the public site — a local copy has no such limits
-const isHosted = !/^(localhost|127\.|0\.0\.0\.0|\[?::1)/.test(location.hostname || '');
-const showCta = () => { if (isHosted) $('cta').classList.remove('hidden'); };
-$('anyway').onclick = () => { $('cta').classList.add('hidden'); state.force = true; $('form').requestSubmit(); };
+
+$('form').onsubmit = e => {
+  e.preventDefault();
+  if (!box.value.trim()) { box.focus(); return; }
+  const links = findLinks(box.value);
+  if (!links.length) { show('err', "couldn't find a link in that"); return; }
+  hideMsg();
+  heldBack = isHosted ? links.filter(isYouTube) : [];
+  box.value = heldBack.join('\n');
+  boxChanged();
+  if (heldBack.length) showCta(); else $('cta').classList.add('hidden');
+  addLinks(links.filter(u => !heldBack.includes(u)));
+};
+
+// ---------- talking to the server ----------
+async function api(path, body, method, wait = 20000) {
+  const stop = new AbortController(), t = setTimeout(() => stop.abort(), wait);
+  try {
+    const r = await fetch(path, {
+      method: method || (body ? 'POST' : 'GET'),
+      headers: body ? { 'content-type': 'application/json' } : {},
+      body: body ? JSON.stringify(body) : undefined,
+      signal: stop.signal,
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      const err = new Error(typeof data.detail === 'string' ? data.detail : r.statusText || 'the server said no');
+      err.status = r.status;
+      throw err;
+    }
+    return data;
+  } finally { clearTimeout(t); }
+}
+// no status means the request never got a proper answer; 5xx is usually a restart
+const isBlip = err => !err.status || err.status >= 500;
+const drop = id => { if (id) api('/api/job/' + encodeURIComponent(id), null, 'DELETE').catch(() => {}); };
 
 function fmtSize(b) {
   if (!b) return '';
@@ -324,135 +499,395 @@ function fmtTime(s) {
   return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0');
 }
 
-async function api(path, body, method) {
-  const r = await fetch(path, {
-    method: method || (body ? 'POST' : 'GET'),
-    headers: body ? { 'content-type': 'application/json' } : {},
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(data.detail || r.statusText);
-  return data;
-}
+// ---------- the queue ----------
+// a row goes: wait (only here) -> live (server has it) -> ready -> saving -> saved, or failed
+let rows = [];
+let fullUntil = 0;       // server queue is full, hold the rest until then
+let trouble = 0;         // failed requests in a row
+let retryAt = 0;         // when to try the server again after trouble
+let hinted = load('localStorage', 'ineedit-multi', false);
+let hintOpen = false;
 
-function settings() {
-  return {
-    mode: state.mode,
-    quality: $('quality').value,
-    audioFormat: $('audioFormat').value,
-    videoFormat: $('videoFormat').value,
-    playlist: $('playlist').checked,
-    subtitles: $('subtitles').checked,
-    cookiesFrom: $('cookiesFrom').value,
-  };
-}
+const isOpen = r => r.s === 'wait' || r.s === 'live' || r.s === 'ready';
+const isDone = r => r.s === 'saving' || r.s === 'saved';
+const FIELDS = ['url','opts','s','id','title','about','thumb','infoed','note','error','result','stuck'];
+const remember = () => keep('sessionStorage', 'ineedit-queue',
+  rows.filter(r => r.s !== 'saved').map(r => Object.fromEntries(FIELDS.map(k => [k, r[k]]))));
 
-function setBusy(on) {
-  state.busy = on;
-  $('go').disabled = on;
-  $('go').textContent = on ? 'working…' : 'download';
-  $('cancel').classList.toggle('hidden', !on);
-  $('bar').classList.toggle('hidden', !on);
-}
-
-$('form').onsubmit = async e => {
-  e.preventDefault();
-  if (state.busy) return;
-  const url = $('url').value.trim();
-  if (!url) return;
-
-  if (isHosted && isYouTube(url) && !state.force) { hideMsg(); showCta(); return; }
-  state.force = false;
-
-  hideMsg();
-  $('cta').classList.add('hidden');
-  setBusy(true);
-  $('card').classList.remove('hidden');
-  $('thumb').removeAttribute('src');
-  $('ctitle').textContent = 'reading link…';
-  $('cdesc').textContent = url.replace(/^https?:\/\//, '').slice(0, 70);
-  $('bar').classList.add('indeterminate');
-  $('bar').querySelector('i').style.width = '';
-
-  // metadata first, so there's something to look at while it works
-  api('/api/info', { url, cookiesFrom: $('cookiesFrom').value }).then(info => {
-    if (!state.busy) return;
-    if (info.thumbnail) $('thumb').src = info.thumbnail;
-    $('ctitle').textContent = info.title;
-    const bits = [info.uploader, fmtTime(info.duration), info.extractor];
-    if (info.is_playlist) bits.push(info.playlist_count + ' items');
-    $('cdesc').textContent = bits.filter(Boolean).join(' · ');
-  }).catch(() => {});
-
-  try {
-    const { id } = await api('/api/download', { url, ...settings() });
-    state.job = id;
-    poll();
-  } catch (err) {
-    setBusy(false);
-    show('err', err.message);
+function addLinks(links) {
+  const live = new Set(rows.filter(isOpen).map(r => linkKey(r.url) + JSON.stringify(r.opts)));
+  let skipped = 0;
+  for (const url of links) {
+    const opts = settings(url), key = linkKey(url);
+    if (live.has(key + JSON.stringify(opts))) { skipped++; continue; }
+    // pasting a failed link again is just another way to retry it
+    rows.filter(r => r.s === 'failed' && linkKey(r.url) === key).forEach(removeRow);
+    addRow({ url, opts, s: 'wait' });
   }
-};
-
-$('cancel').onclick = async () => {
-  clearTimeout(state.timer);
-  if (state.job) api('/api/job/' + state.job, null, 'DELETE').catch(() => {});
-  state.job = null;
-  setBusy(false);
-  $('card').classList.add('hidden');
-};
-
-function poll() {
-  if (!state.job) return;
-  api('/api/job/' + state.job).then(j => {
-    if (!state.job) return;
-    render(j);
-    if (j.state === 'done') finish(j);
-    else if (j.state === 'error') {
-      setBusy(false); state.job = null; show('err', j.error);
-      if (/refusing anonymous|sign in|not a bot/i.test(j.error || '')) showCta();
-    }
-    else state.timer = setTimeout(poll, 500);
-  }).catch(err => { setBusy(false); state.job = null; show('err', err.message); });
+  if (skipped) show('ok', plural(skipped, 'link') + ' already in the list');
+  if (!hinted && rows.filter(isOpen).length > 1) {
+    hinted = hintOpen = true;
+    keep('localStorage', 'ineedit-multi', true);
+  }
+  changed();
+  kick();
 }
 
-function render(j) {
-  if (j.title) $('ctitle').textContent = j.title;
-  const bar = $('bar'), fill = bar.querySelector('i');
-  const labels = { queued: 'queued', resolving: 'resolving…', downloading: 'downloading', processing: 'converting…' };
-  if (j.progress != null && j.state === 'downloading') {
-    bar.classList.remove('indeterminate');
-    fill.style.width = j.progress + '%';
-    const parts = [j.progress.toFixed(1) + '%'];
-    if (j.total) parts.push(fmtSize(j.downloaded) + ' / ' + fmtSize(j.total));
+function addRow(data) {
+  const r = { ...data, job: data.s === 'live' ? { state: 'queued' } : null, seen: 0 };
+  const li = el('li', 'row'), meta = el('div', 'meta');
+  r.li = li;
+  r.img = el('img'); r.img.alt = ''; r.img.referrerPolicy = 'no-referrer';
+  r.img.onload = () => r.img.classList.add('in');
+  r.img.onerror = () => r.img.classList.remove('in');
+  const cover = el('div', 'cover'); cover.append(r.img);
+  r.tEl = el('div', 't'); r.dEl = el('div', 'd'); r.nEl = el('div', 'n hidden');
+  r.bar = el('div', 'bar'); r.fill = el('i'); r.bar.append(r.fill);
+  r.bar.setAttribute('role', 'progressbar');
+  r.more = el('details', 'more hidden'); r.moreSum = el('summary'); r.moreList = el('ul');
+  r.more.append(r.moreSum, r.moreList);
+  meta.append(r.tEl, r.dEl, r.bar, r.nEl, r.more);
+  r.act = el('button', 'small hidden'); r.act.type = 'button';
+  r.act.onclick = () => {
+    if (r.s === 'saving') saveFile(r); else retry([r]);
+    r.x.focus();   // this button just went away
+  };
+  r.x = el('button', 'icon small', '✕'); r.x.type = 'button';
+  r.x.onclick = () => {
+    const next = li.nextElementSibling || li.previousElementSibling;
+    // once the browser is fetching the file, leave the server's copy alone
+    if (!isDone(r)) drop(r.id);
+    removeRow(r);
+    fullUntil = 0;
+    changed();
+    (next ? next.querySelector('.icon') : box).focus();
+  };
+  const btns = el('div', 'btns'); btns.append(r.act, r.x);
+  li.append(cover, meta, btns);
+  rows.push(r);
+  $('rows').append(li);
+  if (r.thumb) r.img.src = r.thumb;
+  draw(r);
+  return r;
+}
+function removeRow(r) {
+  r.gone = true;
+  rows = rows.filter(x => x !== r);
+  r.li.remove();
+}
+
+function retry(list) {
+  for (const r of list) {
+    drop(r.id);
+    Object.assign(r, { s: 'wait', id: null, error: null, result: null, job: null, stuck: false, unsure: false, shaky: false, savedAt: 0, tries: 0 });
+    draw(r);
+  }
+  $('cta').classList.toggle('hidden', !heldBack.length);
+  changed();
+  kick();
+}
+
+function status(r) {
+  const j = r.job || {};
+  if (r.s === 'wait') return fullUntil > Date.now() ? 'waiting for room in the queue' : 'waiting';
+  if (r.s === 'failed') return r.error;
+  if (r.s === 'ready') return 'ready, about to save';
+  if (isDone(r)) {
+    const done = r.result || {};
+    const bits = [done.filename, fmtSize(done.size), done.scan === 'clean' && '✓ virus scanned'];
+    if (r.s === 'saving') bits.unshift(r.stuck ? 'still saving? if nothing is downloading, press save' : 'saving…');
+    if (r.unsure) bits.push('not in your downloads? press retry');
+    return bits.filter(Boolean).join(' · ');
+  }
+  const parts = [];
+  if (j.items_total) parts.push((j.items_done || 0) + ' of ' + plural(j.items_total, 'item'));
+  if (j.state === 'queued') return j.position ? 'in line · number ' + j.position : 'in line';
+  if (j.state === 'retrying') parts.push('trying again' + (j.attempt ? ' (try ' + j.attempt + ' of 3)' : '') + '…');
+  else if (j.state === 'downloading') {
+    if (j.progress != null) parts.push(Math.round(j.progress) + '%');
+    else if (!parts.length) parts.push('downloading');
+    if (j.total) parts.push(fmtSize(j.downloaded || 0) + (j.downloaded ? ' / ' : '') + fmtSize(j.total));
     if (j.speed) parts.push(fmtSize(j.speed) + '/s');
     if (j.eta) parts.push(fmtTime(j.eta) + ' left');
-    $('cdesc').textContent = parts.join(' · ');
-  } else {
-    bar.classList.add('indeterminate');
-    $('cdesc').textContent = labels[j.state] || j.state;
+  } else parts.push({ resolving: 'reading link…', processing: 'converting…', scanning: 'virus scanning…' }[j.state] || 'starting…');
+  return parts.join(' · ');
+}
+
+const setText = (n, t) => { if (n.textContent !== t) n.textContent = t; };
+function draw(r) {
+  const j = r.job || {}, name = r.title || r.url.replace(/^https?:\/\/(www\.)?/, '');
+  setText(r.tEl, name);
+  setText(r.dEl, status(r));
+  r.li.dataset.s = r.s;
+  r.tEl.title = [name, r.about].filter(Boolean).join(' · ');
+
+  // one bar for the whole playlist, not one per track
+  let pct = null;
+  if (j.items_total) pct = ((j.items_done || 0) + (j.failed || []).length + (j.state === 'downloading' ? (j.progress || 0) / 100 : 0)) / j.items_total * 100;
+  else if (j.state === 'downloading') pct = j.progress;
+  const running = r.s === 'live' && j.state && j.state !== 'queued';
+  r.bar.classList.toggle('hidden', !running);
+  r.bar.classList.toggle('indeterminate', pct == null);
+  r.bar.setAttribute('aria-label', 'progress for ' + name);
+  if (pct == null) { r.fill.style.width = ''; r.bar.removeAttribute('aria-valuenow'); }
+  else {
+    pct = Math.min(100, pct);
+    r.fill.style.width = pct + '%';
+    r.bar.setAttribute('aria-valuenow', Math.round(pct));
+  }
+
+  const note = (r.result && r.result.note) || j.note || r.note || '';
+  setText(r.nEl, note);
+  r.nEl.classList.toggle('hidden', !note);
+
+  const failed = (r.result && r.result.failed) || j.failed || [];
+  r.more.classList.toggle('hidden', !failed.length);
+  if (failed.length !== r.moreList.children.length) {
+    setText(r.moreSum, failed.length + " didn't download");
+    r.moreList.replaceChildren(...failed.map(f => el('li', '', [f.title, f.reason].filter(Boolean).join(': '))));
+  }
+
+  const act = r.s === 'failed' || (r.s === 'saved' && r.unsure) ? 'retry' : r.s === 'saving' && r.stuck ? 'save' : '';
+  r.act.classList.toggle('hidden', !act);
+  setText(r.act, act);
+  r.act.setAttribute('aria-label', act + ' ' + name);
+  const x = isOpen(r) ? 'cancel' : 'remove from list';
+  r.x.title = x;
+  r.x.setAttribute('aria-label', x + ': ' + name);
+}
+
+// call when a row was added, removed or moved to another stage
+function changed() {
+  remember();
+  drawTotal();
+}
+function drawTotal() {
+  const done = rows.filter(r => isDone(r) && !r.stuck).length, failed = rows.filter(r => r.s === 'failed').length;
+  const open = rows.filter(isOpen).length;
+  $('queue').classList.toggle('hidden', !rows.length);
+  $('total').classList.toggle('hidden', rows.length < 2 && trouble < 2);
+  setText($('count'), trouble > 1 ? "can't reach the server, trying again…"
+    : done + ' of ' + rows.length + ' done' + (failed ? ' · ' + failed + ' failed' : ''));
+  $('retryAll').classList.toggle('hidden', !failed);
+  $('clear').classList.toggle('hidden', !rows.some(r => r.s === 'saved'));
+  $('stopAll').classList.toggle('hidden', open < 4);
+  $('hint').classList.toggle('hidden', !hintOpen);
+}
+function settled(r) {
+  draw(r);
+  fullUntil = 0;   // something finished, so there may be room now
+  changed();
+  const failed = rows.filter(x => x.s === 'failed').length;
+  // one sentence per download is fine, one per row of a long list is not
+  if (rows.length === 1) say((r.s === 'failed' ? 'failed: ' : 'done: ') + r.tEl.textContent);
+  else if (!rows.some(isOpen)) say('all finished, ' + (rows.length - failed) + ' done, ' + failed + ' failed');
+}
+function fail(r, text) {
+  r.s = 'failed';
+  r.error = text || 'something went wrong';
+  if (isHosted && isYouTube(r.url) && /refusing anonymous|sign in|not a bot/i.test(r.error)) showCta();
+  settled(r);
+}
+
+$('retryAll').onclick = () => { retry(rows.filter(r => r.s === 'failed')); box.focus(); };
+$('clear').onclick = () => { rows.filter(r => r.s === 'saved').forEach(removeRow); changed(); box.focus(); };
+$('stopAll').onclick = () => {
+  const open = rows.filter(isOpen);
+  open.forEach(removeRow);
+  changed();
+  box.focus();
+  // a few at a time, so the browser doesn't choke on 200 of these
+  each(open.filter(r => r.id), 2, r => api('/api/job/' + encodeURIComponent(r.id), null, 'DELETE').catch(() => {}));
+};
+$('hintOk').onclick = () => { hintOpen = false; drawTotal(); box.focus(); };
+
+async function each(list, limit, fn) {
+  const todo = [...list];
+  await Promise.all(Array.from({ length: limit }, async () => { while (todo.length) await fn(todo.shift()); }));
+}
+
+function online(ok) {
+  const was = trouble;
+  trouble = ok ? 0 : trouble + 1;
+  if (!ok) {
+    retryAt = Date.now() + Math.min(8000, 500 * 2 ** trouble);
+    // the server may have died halfway through these files
+    rows.forEach(r => { if (r.s === 'saving') r.shaky = true; });
+  }
+  if ((was > 1) !== (trouble > 1)) drawTotal();
+}
+
+// hand waiting links to the server one by one
+let sending = false;
+async function send() {
+  if (sending) return;
+  sending = true;
+  try {
+    let r;
+    while (Date.now() > fullUntil && Date.now() > retryAt && (r = rows.find(x => x.s === 'wait'))) {
+      try {
+        const { id } = await api('/api/download', { url: r.url, ...r.opts }, 'POST', 30000);
+        online(true);
+        if (r.gone) { drop(id); continue; }
+        Object.assign(r, { s: 'live', id, job: { state: 'queued' }, seen: 0 });
+        draw(r);
+        changed();
+      } catch (err) {
+        if (r.gone) continue;
+        if (err.status === 429) {
+          fullUntil = Date.now() + 4000;
+          rows.filter(x => x.s === 'wait').forEach(draw);
+        } else if (isBlip(err) && (!err.status || (r.tries = (r.tries || 0) + 1) < 4)) online(false);
+        else fail(r, err.message);
+      }
+    }
+  } finally { sending = false; }
+}
+
+// cover and title for the next few links; asking for all 200 at once would be rude
+let asking = 0;
+function askInfo() {
+  while (asking < 2 && Date.now() > retryAt) {
+    const r = rows.filter(x => x.s === 'wait' || x.s === 'live').slice(0, 8).find(x => !x.infoed && !x.asked);
+    if (!r) return;
+    r.asked = true;
+    asking++;
+    api('/api/info', { url: r.url, cookiesFrom: r.opts.cookiesFrom }, 'POST', 60000).then(info => {
+      if (r.gone) return;
+      if (/^https?:\/\//i.test(info.thumbnail || '')) r.img.src = r.thumb = info.thumbnail;
+      if (info.title) r.title = info.title;
+      r.about = [info.uploader, fmtTime(info.duration), info.extractor,
+        info.is_playlist && info.playlist_count && plural(info.playlist_count, 'item')].filter(Boolean).join(' · ');
+      r.note = info.note || '';
+      r.infoed = true;   // only now, so a refresh halfway asks again
+      draw(r);
+      remember();
+    }).catch(err => {
+      if (err.status && err.status < 500) r.infoed = true;
+      // never got through: ask once more when the server is back
+      else if (!r.askedTwice) { r.askedTwice = true; r.asked = false; }
+    }).finally(() => { asking--; askInfo(); });
   }
 }
 
-function finish(j) {
-  const id = state.job;
-  state.job = null;
-  setBusy(false);
-  $('bar').classList.add('hidden');
-  $('cdesc').textContent = [j.filename, fmtSize(j.size)].filter(Boolean).join(' · ');
-  const scanned = j.scan === 'clean' ? ' · ✓ virus scanned' : '';
-  show('ok', 'saving ' + j.filename + '…' + scanned);
-  // hand the file to the browser's own downloader
-  const a = document.createElement('a');
-  a.href = '/api/file/' + id;
-  a.download = '';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => show('ok', 'done · ' + j.filename + scanned), 1200);
+// true when the server answered and still has the job
+async function check(r) {
+  const id = r.id;
+  r.seen = Date.now();
+  let j;
+  try {
+    j = await api('/api/job/' + encodeURIComponent(id));
+    online(true);
+  } catch (err) {
+    if (r.gone || r.id !== id) return;
+    if (err.status === 404 || err.status === 410) {
+      online(true);
+      // the server deletes a file once it has been fetched, so gone means saved
+      if (r.s === 'saving') { r.s = 'saved'; r.unsure = r.stuck || r.shaky; r.stuck = false; draw(r); changed(); }
+      else if (r.s === 'live' || r.s === 'ready') fail(r, 'the server lost track of this one, press retry');
+    } else if (isBlip(err)) online(false);
+    return;
+  }
+  if (r.gone || r.id !== id) return;
+  if (r.s === 'saving') {
+    r.shaky = false;   // still there, so it was not lost
+    if (j.state !== 'done') { r.s = 'saved'; draw(r); changed(); }
+    else if (!r.stuck && Date.now() - (r.savedAt || 0) > 15000) { r.stuck = true; draw(r); changed(); }
+    return;
+  }
+  r.job = j;
+  // a playlist job may report the current track, so keep the list's own name
+  if (j.title && !(r.title && j.items_total)) r.title = j.title;
+  if (j.state === 'done') {
+    r.s = 'ready';
+    r.result = { filename: j.filename, size: j.size, scan: j.scan, note: j.note, failed: j.failed || [] };
+    fullUntil = 0;
+    changed();
+  } else if (j.state === 'error') { fail(r, j.error); return; }
+  draw(r);
+  return true;
 }
 
-$('url').focus();
+// browsers drop downloads that start all at once, so space them out
+let lastSave = 0;
+async function saveNext() {
+  if (Date.now() - lastSave < 1500 || Date.now() <= retryAt) return;
+  if (rows.filter(r => r.s === 'saving' && !r.stuck).length >= 3) return;
+  const r = rows.find(x => x.s === 'ready');
+  if (!r) return;
+  lastSave = Date.now();
+  // the browser won't tell us if the file is gone, so make sure it's there first
+  if (await check(r) && !r.gone && r.s === 'ready') saveFile(r);
+}
+function saveFile(r) {
+  lastSave = r.savedAt = Date.now();
+  r.s = 'saving';
+  r.stuck = false;
+  // hand the file to the browser's own downloader
+  const a = el('a');
+  a.href = '/api/file/' + encodeURIComponent(r.id);
+  a.download = '';
+  document.body.append(a);
+  a.click();
+  a.remove();
+  settled(r);
+}
+
+// one loop for everything: running jobs every round, queued ones in turns
+let timer = null, looping = false;
+function kick() {
+  if (looping) return;
+  clearTimeout(timer);
+  loop();
+}
+async function loop() {
+  looping = true;
+  try {
+    const now = Date.now();
+    send();
+    askInfo();
+    saveNext();
+    if (now > retryAt) {
+      const live = rows.filter(r => r.s === 'live');
+      const queued = live.filter(r => !r.job || r.job.state === 'queued');
+      // the front of the line can start any moment, the rest just take turns
+      const front = queued.slice(0, 2), rest = queued.slice(2).sort((a, b) => a.seen - b.seen).slice(0, 2);
+      const saving = rows.filter(r => r.s === 'saving' && now - r.seen > (r.stuck ? 5000 : 900));
+      const due = [...live.filter(r => !queued.includes(r)), ...front, ...rest, ...saving];
+      // two at a time leaves connections free for the files themselves
+      await each(due, 2, r => r.gone ? null : check(r));
+    }
+    if (hintOpen && !rows.some(isOpen)) { hintOpen = false; drawTotal(); }
+  } finally {
+    looping = false;
+    if (rows.some(r => isOpen(r) || r.s === 'saving')) timer = setTimeout(loop, document.hidden ? 2000 : 700);
+  }
+}
+addEventListener('online', () => { retryAt = 0; kick(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && rows.length) kick(); });
+
+// pick up where we were after a refresh
+for (const d of load('sessionStorage', 'ineedit-queue', [])) {
+  if (!d || !d.url || !d.opts) continue;
+  if (d.s === 'saving') d.savedAt = Date.now();
+  addRow(d);
+}
+if (rows.length) { changed(); kick(); }
+
+// only promise a virus scan if this copy really does one
+if (!isHosted) document.querySelectorAll('[data-hosted]').forEach(n => n.classList.add('hidden'));
+else document.querySelectorAll('[data-local]').forEach(n => n.classList.add('hidden'));
+api('/api/health').then(h => {
+  const on = h.scanner && h.scanMode !== 'off';
+  $('scan-b').textContent = on ? 'everything is virus scanned.' : 'no virus scan on this copy.';
+  $('scan-t').textContent = on
+    ? ' every file is checked with clamav before it reaches you. anything infected is deleted and never served.'
+    : ' ' + (h.scanMode === 'off' ? 'scanning is switched off' : "clamav isn't installed here") + ', so files are not checked.';
+  $('scan').classList.remove('hidden');
+}).catch(() => {});
+
+boxChanged();
+box.focus();
 </script>
 </body>
 </html>
